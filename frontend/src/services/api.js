@@ -19,6 +19,17 @@ export const refreshSession = async () => {
       .then((response) => {
         const token = response.data.token;
         localStorage.setItem("token", token);
+
+        const payload = token.split(".")[1];
+
+        const decoded = JSON.parse(
+          atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+        );
+
+        localStorage.setItem("role", decoded.role);
+
+        window.dispatchEvent(new Event("authChanged"));
+
         return token;
       })
       .finally(() => {
@@ -94,3 +105,8 @@ api.interceptors.response.use(
 );
 
 export default api;
+export const waitForRefresh = async () => {
+  if (refreshPromise) {
+    await refreshPromise.catch(() => {});
+  }
+};

@@ -1,71 +1,73 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import NotificationBell from "../ui/NotificationBell.jsx";
-import { logout } from "@/utils/auth.js";
-const getAuthInfo = () => {
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    return { isAuthenticated: false, role: null };
-  }
-
-  try {
-    const payload = token.split(".")[1];
-
-    const decoded = JSON.parse(
-      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
-    );
-
-    if (!decoded.exp || decoded.exp * 1000 <= Date.now()) {
-      throw new Error("Token expired");
-    }
-
-    return {
-      isAuthenticated: true,
-      role: decoded.role,
-    };
-  } catch {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("role");
-
-    return { isAuthenticated: false, role: null };
-  }
-};
-
+import { logout, restoreSession } from "@/utils/auth.js";
+import { toast } from "sonner";
 function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [auth, setAuth] = useState(getAuthInfo);
+  const [auth, setAuth] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    setAuth(getAuthInfo());
+    let active = true;
 
-    const interval = setInterval(() => {
-      setAuth(getAuthInfo());
-    }, 1000);
+    const checkAuth = async () => {
+      if (loggingOut) return;
 
-    return () => clearInterval(interval);
-  }, [location.pathname]);
+      try {
+        setError("");
+
+        const session = await restoreSession();
+
+        if (active) {
+          setAuth(session);
+        }
+      } catch {
+        if (active) {
+          setError("Unable to verify session");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    checkAuth();
+
+    window.addEventListener("authChanged", checkAuth);
+
+    return () => {
+      active = false;
+      window.removeEventListener("authChanged", checkAuth);
+    };
+  }, [location.pathname, loggingOut]);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
     try {
       await logout();
+      toast.success("Logged out successfully");
 
-      setAuth({
-        isAuthenticated: false,
-        role: null,
-      });
+      setAuth(null);
 
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
-      alert("Unable to log out. Please try again.");
+      toast.error("Unable to log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
     }
   };
 
-  const isAdmin = auth.role === "hotel_admin" || auth.role === "super_admin";
+  const isAdmin = auth?.role === "hotel_admin" || auth?.role === "super_admin";
 
   return (
     <nav className="bg-[#171717] text-white w-full min-h-[54px] flex flex-row items-center flex-wrap">
@@ -78,7 +80,17 @@ function Navbar() {
       </button>
 
       <div className="flex flex-wrap items-center ml-auto mr-4 text-white font-ui">
-        {auth.isAuthenticated ? (
+        {loading ? (
+          <div className="w-5 h-5 border-2 border-white/20 border-t-[#C89B5A] rounded-full animate-spin" />
+        ) : error ? (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="text-sm text-red-400 cursor-pointer"
+          >
+            Retry Connection
+          </button>
+        ) : auth?.isAuthenticated ? (
           <>
             <button
               type="button"
@@ -121,9 +133,10 @@ function Navbar() {
             <button
               type="button"
               onClick={handleLogout}
-              className="cursor-pointer hover:text-yellow-600 transition-colors"
+              disabled={loggingOut}
+              className="cursor-pointer hover:text-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Logout
+              {loggingOut ? "Logging out..." : "Logout"}
             </button>
           </>
         ) : (

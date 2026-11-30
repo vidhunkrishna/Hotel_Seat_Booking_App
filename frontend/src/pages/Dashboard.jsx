@@ -6,7 +6,7 @@ import Goldenbutton from "../components/layout/goldenbutton.jsx";
 import NotificationBell from "../components/ui/NotificationBell.jsx";
 import { getMyBookings } from "../services/bookingservice.js";
 import { logout } from "@/utils/auth.js";
-
+import { toast } from "sonner";
 const formatShortDate = (dateValue) => {
   if (!dateValue) return "";
 
@@ -41,8 +41,8 @@ const formatTime = (time) => {
 function Dashboard() {
   const navigate = useNavigate();
   const [bookings, setBookings] = useState([]);
+  const [role, setRole] = useState(localStorage.getItem("role"));
 
-  const role = localStorage.getItem("role");
   const isAdmin = role === "hotel_admin" || role === "super_admin";
 
   useEffect(() => {
@@ -66,14 +66,26 @@ function Dashboard() {
       isMounted = false;
     };
   }, []);
+  useEffect(() => {
+    const updateRole = () => {
+      setRole(localStorage.getItem("role"));
+    };
 
+    window.addEventListener("authChanged", updateRole);
+    window.addEventListener("storage", updateRole);
+
+    return () => {
+      window.removeEventListener("authChanged", updateRole);
+      window.removeEventListener("storage", updateRole);
+    };
+  }, []);
   const handleLogout = async () => {
     try {
       await logout();
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
-      alert("Unable to log out. Please try again.");
+      toast.error("Unable to log out. Please try again.");
     }
   };
 

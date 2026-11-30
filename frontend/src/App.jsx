@@ -15,10 +15,12 @@ import MyBookings from "./pages/MyBookings.jsx";
 import ScanQR from "./pages/ScanQR.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import ManageHotels from "./pages/Admin/ManageHotels.jsx";
+import { Toaster } from "sonner";
 function App() {
   return (
     <>
       <BrowserRouter>
+        <Toaster position="top-right" richColors closeButton duration={4000} />
         <Routes>
           <Route
             path="/"

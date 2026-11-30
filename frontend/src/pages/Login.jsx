@@ -1,14 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EyeOff, Eye } from "lucide-react";
 import { loginapi } from "../services/authservice.js";
-
+import { toast } from "sonner";
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  useEffect(() => {
+    const message = sessionStorage.getItem("sessionExpired");
 
+    if (message) {
+      sessionStorage.removeItem("sessionExpired");
+      toast.error(message);
+    }
+  }, []);
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -22,8 +29,10 @@ function Login() {
 
       navigate("/dashboard");
       console.log("Login successful:", data);
+      toast.success("Login successful");
     } catch (error) {
       console.error("Login failed:", error);
+      toast.error(error.response?.data?.message || "Login failed");
     }
   };
 
