@@ -16,6 +16,7 @@ import ScanQR from "./pages/ScanQR.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import ManageHotels from "./pages/Admin/ManageHotels.jsx";
 import { Toaster } from "sonner";
+import HotelForm from "./components/hotel/HotelForm.jsx";
 function App() {
   return (
     <>
@@ -149,6 +150,14 @@ function App() {
                 element={
                   <Pagetransition>
                     <ManageHotels />
+                  </Pagetransition>
+                }
+              />
+              <Route
+                path="/hotelform"
+                element={
+                  <Pagetransition>
+                    <HotelForm />
                   </Pagetransition>
                 }
               />

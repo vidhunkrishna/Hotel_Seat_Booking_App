@@ -1,16 +1,26 @@
-
 import { hotelModel } from "../models/hotel.model.js";
 
 export const AddHotel = async (adminId, data) => {
-  const { name, description, address, contact, openingTime, closingTime } =
-    data;
-  return await hotelModel.create({
+  const {
     name,
+    imageurl,
     description,
     address,
     contact,
     openingTime,
     closingTime,
+    status,
+  } = data;
+
+  return await hotelModel.create({
+    name,
+    imageurl,
+    description,
+    address,
+    contact,
+    openingTime,
+    closingTime,
+    status,
     admin: adminId,
   });
 };
@@ -41,8 +51,28 @@ export const PatchHotelById = async (userId, userRole, id, data) => {
     throw new Error("You are not allowed to modify this hotel");
   }
 
-  return await hotelModel.findByIdAndUpdate(id, data, {
+  const allowedFields = [
+    "name",
+    "imageurl",
+    "description",
+    "address",
+    "contact",
+    "openingTime",
+    "closingTime",
+    "status",
+  ];
+
+  const updateData = {};
+
+  for (const field of allowedFields) {
+    if (data[field] !== undefined) {
+      updateData[field] = data[field];
+    }
+  }
+
+  return await hotelModel.findByIdAndUpdate(id, updateData, {
     new: true,
+    runValidators: true,
   });
 };
 export const DeleteHotel = async (userId, userRole, id) => {

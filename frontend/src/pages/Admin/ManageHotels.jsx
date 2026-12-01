@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import HotelForm from "@/components/hotel/HotelForm.jsx";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Building2,
@@ -25,6 +27,40 @@ function ManageHotels() {
   const [editingHotel, setEditingHotel] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const handleAdd = () => {
+    setEditingHotel(null);
+    setShowForm(true);
+  };
+  const handleSubmit = async (formData) => {
+    if (submitting) return;
+
+    setSubmitting(true);
+
+    try {
+      if (editingHotel) {
+        await updateHotel(editingHotel._id, formData);
+        toast.success("Hotel updated successfully");
+      } else {
+        await addHotel(formData);
+        toast.success("Hotel added successfully");
+      }
+
+      handleClose();
+      await fetchHotels();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const handleEdit = (hotel) => {
+    setEditingHotel(hotel);
+    setShowForm(true);
+  };
+  const handleClose = () => {
+    setShowForm(false);
+    setEditingHotel(null);
+  };
   const fetchHotels = async () => {
     setLoading(true);
     setError("");
@@ -64,7 +100,12 @@ function ManageHotels() {
           Manage Hotels
         </div>
         <div className="ml-auto">
-          <Goldenbutton name="+ Add Hotel" />
+          <button
+            onClick={handleAdd}
+            className="bg-[#C89B5A] text-white px-4 py-2 rounded-lg cursor-pointer hover:bg-[#B48748]"
+          >
+            + Add Hotel
+          </button>
         </div>
       </div>
       <div className="text-[#6B6B6B] mx-3 mb-3">
@@ -120,6 +161,7 @@ function ManageHotels() {
           <div className="flex items-center gap-3 text-[#6B6B6B]">
             <Edit
               size={18}
+              onClick={() => handleEdit(hotel)}
               className="cursor-pointer hover:text-[#C89B5A] transition-colors"
             />
 
@@ -130,6 +172,15 @@ function ManageHotels() {
           </div>
         </motion.div>
       ))}
+      {showForm && (
+        <HotelForm
+          key={editingHotel?._id || "new"}
+          hotel={editingHotel}
+          onClose={handleClose}
+          onSubmit={handleSubmit}
+          submitting={submitting}
+        />
+      )}
     </div>
   );
 }
