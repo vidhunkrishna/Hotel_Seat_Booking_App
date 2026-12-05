@@ -26,7 +26,28 @@ function ManageHotels() {
   const [showForm, setShowForm] = useState(false);
   const [editingHotel, setEditingHotel] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null);
   const navigate = useNavigate();
+  const handleStatus = async (hotel) => {
+    const newStatus = hotel.status === "Active" ? "inActive" : "Active";
+
+    try {
+      await updateHotel(hotel._id, {
+        status: newStatus,
+      });
+
+      toast.success(
+        newStatus === "Active"
+          ? "Hotel activated successfully"
+          : "Hotel deactivated successfully",
+      );
+
+      setOpenMenu(null);
+      await fetchHotels();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    }
+  };
   const handleAdd = () => {
     setEditingHotel(null);
     setShowForm(true);
@@ -165,10 +186,38 @@ function ManageHotels() {
               className="cursor-pointer hover:text-[#C89B5A] transition-colors"
             />
 
-            <EllipsisVertical
-              size={18}
-              className="cursor-pointer hover:text-[#C89B5A] transition-colors"
-            />
+            <div className="relative">
+              <EllipsisVertical
+                size={18}
+                onClick={() =>
+                  setOpenMenu(openMenu === hotel._id ? null : hotel._id)
+                }
+                className="cursor-pointer hover:text-[#C89B5A]"
+              />
+
+              {openMenu === hotel._id && (
+                <div className="absolute right-0 top-7 z-20 bg-white border border-[#E5E1D8] rounded-lg shadow-lg w-48 p-2">
+                  <button
+                    onClick={() => handleStatus(hotel)}
+                    className={`flex items-center gap-2 w-full p-2 rounded-md hover:bg-[#F7F5F0] cursor-pointer ${
+                      hotel.status === "Active"
+                        ? "text-red-500"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {hotel.status === "Active" ? (
+                      <CircleOff size={16} />
+                    ) : (
+                      <CircleCheck size={16} />
+                    )}
+
+                    {hotel.status === "Active"
+                      ? "Deactivate Hotel"
+                      : "Activate Hotel"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </motion.div>
       ))}
