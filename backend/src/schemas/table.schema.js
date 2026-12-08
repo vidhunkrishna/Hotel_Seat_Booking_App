@@ -9,15 +9,19 @@ export const tableSchema = mongoose.Schema(
     },
     tableNumber: {
       type: Number,
+      min: 1,
+      validate: Number.isSafeInteger,
       required: true,
     },
     capacity: {
       type: Number,
+      validate: Number.isSafeInteger,
       required: true,
       min: [1, "Capacity should be atleast 1"],
     },
     location: {
       type: String,
+      trim: true,
       required: true,
     },
     status: {

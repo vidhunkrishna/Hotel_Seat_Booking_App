@@ -48,6 +48,7 @@ export const bookingSchema = mongoose.Schema(
       enum: ["Pending", "Confirmed", "Cancelled", "Completed"],
       default: "Pending",
     },
+    checkoutUntil: { type: Date, select: false },
     amount: {
       type: Number,
     },

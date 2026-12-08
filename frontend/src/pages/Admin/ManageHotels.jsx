@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import HotelForm from "@/components/hotel/HotelForm.jsx";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import {
   deleteHotel,
 } from "@/services/hotelservice.js";
 import StatCard from "@/components/analytics/Statcard.jsx";
-import Goldenbutton from "@/components/layout/goldenbutton.jsx";
+
 function ManageHotels() {
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -29,6 +29,7 @@ function ManageHotels() {
   const [openMenu, setOpenMenu] = useState(null);
   const navigate = useNavigate();
   const handleStatus = async (hotel) => {
+    if (!window.confirm(`Change the status of ${hotel.name}? Existing reservations will be kept.`)) return;
     const newStatus = hotel.status === "Active" ? "inActive" : "Active";
 
     try {
@@ -42,6 +43,17 @@ function ManageHotels() {
           : "Hotel deactivated successfully",
       );
 
+      setOpenMenu(null);
+      await fetchHotels();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    }
+  };
+  const handleDelete = async (hotel) => {
+    if (!window.confirm(`Delete ${hotel.name}? This action is permanent.`)) return;
+    try {
+      await deleteHotel(hotel._id);
+      toast.success("Hotel deleted");
       setOpenMenu(null);
       await fetchHotels();
     } catch (error) {
@@ -155,6 +167,9 @@ function ManageHotels() {
         />
       </div>
       <div className="font-display font-bold text-2xl mt-2">Your Hotels</div>
+      {loading && <p role="status">Loading hotels…</p>}
+      {error && <p role="alert">{error}</p>}
+      {!loading && !error && !hotels.length && <p>No managed hotels yet.</p>}
       {hotels.map((hotel) => (
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -215,6 +230,7 @@ function ManageHotels() {
                       ? "Deactivate Hotel"
                       : "Activate Hotel"}
                   </button>
+                  <button onClick={() => handleDelete(hotel)} className="w-full rounded-md p-2 text-left text-red-600 hover:bg-[#F7F5F0]">Delete Hotel</button>
                 </div>
               )}
             </div>

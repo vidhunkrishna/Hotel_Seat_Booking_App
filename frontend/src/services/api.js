@@ -1,37 +1,44 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: "http://localhost:9090/api",
+const options = {
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "/api" : "http://localhost:9090/api"),
   withCredentials: true,
-});
+  headers: { "X-Requested-With": "XMLHttpRequest" },
+};
+const api = axios.create(options);
 
-const refreshApi = axios.create({
-  baseURL: "http://localhost:9090/api",
-  withCredentials: true,
-});
+const refreshApi = axios.create(options);
 
 let refreshPromise = null;
+export function withSessionLock(action) {
+  return navigator.locks ? navigator.locks.request("dining-session", action) : action();
+}
 
 export const refreshSession = async () => {
   if (!refreshPromise) {
-    refreshPromise = refreshApi
-      .post("/auth/refresh")
-      .then((response) => {
-        const token = response.data.token;
-        localStorage.setItem("token", token);
+    const originalToken = localStorage.getItem("token");
+    const sessionId = localStorage.getItem("sessionId");
+    refreshPromise = withSessionLock(async () => {
+      if (sessionId !== localStorage.getItem("sessionId")) throw new Error("Session changed");
+      const current = localStorage.getItem("token");
+      if (current && current !== originalToken) return current;
+      const response = await refreshApi.post("/auth/refresh");
+      if (sessionId !== localStorage.getItem("sessionId")) throw new Error("Session changed");
+      const token = response.data.token;
+      localStorage.setItem("token", token);
 
-        const payload = token.split(".")[1];
+      const payload = token.split(".")[1];
 
-        const decoded = JSON.parse(
-          atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
-        );
+      const decoded = JSON.parse(
+        atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+      );
 
-        localStorage.setItem("role", decoded.role);
+      localStorage.setItem("role", decoded.role);
 
-        window.dispatchEvent(new Event("authChanged"));
+      window.dispatchEvent(new Event("authChanged"));
 
-        return token;
-      })
+      return token;
+    })
       .finally(() => {
         refreshPromise = null;
       });
@@ -41,6 +48,8 @@ export const refreshSession = async () => {
 };
 
 api.interceptors.request.use((config) => {
+  if (config._retry && config.sessionId !== localStorage.getItem("sessionId")) throw new Error("Session changed");
+  config.sessionId = localStorage.getItem("sessionId");
   const token = localStorage.getItem("token");
 
   if (token) {
@@ -58,7 +67,7 @@ api.interceptors.response.use(
 
     if (
       error.response?.status === 401 &&
-      originalRequest &&
+      originalRequest && originalRequest.sessionId === localStorage.getItem("sessionId") &&
       !originalRequest._retry &&
       originalRequest.headers?.Authorization &&
       ![
@@ -83,7 +92,7 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (refreshError) {
-        if (refreshError.response?.status === 401) {
+        if (refreshError.response?.status === 401 && originalRequest.sessionId === localStorage.getItem("sessionId")) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
           localStorage.removeItem("role");

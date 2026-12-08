@@ -25,37 +25,28 @@ const formatNotificationTime = (dateValue) => {
   });
 };
 
+async function fetchNotifications() {
+  const result = await getNotifications();
+  const list = Array.isArray(result) ? result : result?.notifications || [];
+  return [...list].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+}
+
 function NotificationBell() {
   const location = useLocation();
   const dropdownRef = useRef(null);
 
   const [notifications, setNotifications] = useState([]);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(Boolean(location.state?.openNotifications));
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
 
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      const result = await getNotifications();
-      const list = Array.isArray(result) ? result : result?.notifications || [];
-
-      const sorted = [...list].sort((a, b) => {
-        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return timeB - timeA;
-      });
-
-      setNotifications(sorted);
-    } catch {
-      // Silently ignore if session expired or network hiccups
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchNotifications();
+    let active = true;
+    fetchNotifications().then(list => { if (active) setNotifications(list); })
+      .catch(() => { if (active) setError("Unable to load notifications"); });
+    return () => { active = false; };
   }, [location.pathname]);
 
   useEffect(() => {
@@ -75,7 +66,9 @@ function NotificationBell() {
     const nextState = !isOpen;
     setIsOpen(nextState);
     if (nextState) {
-      fetchNotifications();
+      setLoading(true);
+      setError("");
+      fetchNotifications().then(setNotifications).catch(() => setError("Unable to load notifications")).finally(() => setLoading(false));
     }
   };
 
@@ -126,7 +119,8 @@ function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white text-[#171717] border border-[#E5E1D8] rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="fixed right-3 left-3 mt-2 sm:absolute sm:left-auto sm:right-0 sm:w-96 bg-white text-[#171717] border border-[#E5E1D8] rounded-xl shadow-xl z-50 overflow-hidden">
+          {error && <p role="alert" className="p-3">{error}</p>}
           {/* Header */}
           <div className="px-4 py-3 border-b border-[#E5E1D8] flex items-center justify-between">
             <div>

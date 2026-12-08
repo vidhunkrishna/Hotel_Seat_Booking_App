@@ -10,21 +10,23 @@ function ProtectedRoutes({ allowedRoles }) {
   useEffect(() => {
     let active = true;
 
+    let latestCheck = 0;
     const checkAuth = async () => {
+      const check = ++latestCheck;
       try {
         setError("");
 
         const session = await restoreSession();
 
-        if (active) {
+        if (active && check === latestCheck) {
           setAuth(session);
         }
       } catch {
-        if (active) {
+        if (active && check === latestCheck) {
           setError("Unable to verify your session. Please try again.");
         }
       } finally {
-        if (active) {
+        if (active && check === latestCheck) {
           setLoading(false);
         }
       }
@@ -34,8 +36,11 @@ function ProtectedRoutes({ allowedRoles }) {
 
     window.addEventListener("authChanged", checkAuth);
 
+    const storageChanged = event => { if (["sessionId", "role"].includes(event.key)) checkAuth(); };
+    window.addEventListener("storage", storageChanged);
     return () => {
       active = false;
+      window.removeEventListener("storage", storageChanged);
       window.removeEventListener("authChanged", checkAuth);
     };
   }, []);

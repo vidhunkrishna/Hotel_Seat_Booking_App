@@ -1,24 +1,25 @@
 import {
   AddTable,
   GetTables,
+  GetManagedTables,
   GetTableById,
   PatchTable,
   DeleteTable,
 } from "../services/table.service.js";
 
 export const addtables = async (req, res) => {
-  try {
-    const data = await AddTable(
-      req.user.userId,
-      req.user.role,
-      req.params.hotelId,
-      req.body,
-    );
-    res.status(201).json(data);
-  } catch (err) {
-    res.status(500).json(err);
-  }
+  const data = await AddTable(
+    req.user.userId,
+    req.user.role,
+    req.params.hotelId,
+    req.body,
+  );
+  res.status(201).json(data);
 };
+
+export async function getManagedTables(req, res) {
+  res.json(await GetManagedTables(req.user.userId, req.user.role, req.params.hotelId));
+}
 
 export const getTables = async (req, res) => {
   const data = await GetTables(req.params.hotelId);

@@ -1,10 +1,8 @@
 import mongoose from "mongoose";
+
 export const connectDb = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO_URL);
-    console.log("MongoDB connected successfully");
-  } catch (error) {
-    console.log(error);
-    process.exit(1);
-  }
+  await mongoose.connect(process.env.MONGO_URL, { serverSelectionTimeoutMS: 10000 });
+  const topology = await mongoose.connection.db.admin().command({ hello: 1 });
+  if (!topology.setName && topology.msg !== "isdbgrid") throw new Error("Transactions require a replica set");
+  await Promise.all(Object.values(mongoose.models).map(model => model.init()));
 };

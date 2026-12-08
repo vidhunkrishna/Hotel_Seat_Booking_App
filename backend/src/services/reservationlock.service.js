@@ -1,6 +1,6 @@
-import { reservationLocksModel } from "../models/reservationLock.model.js";
+import { reservationLocksModel } from "../models/reservationlock.model.js";
 
-export const EnsureReservationLocks = async (hotel, tables, date) => {
+export const EnsureReservationLocks = async (hotel, tables, date, session) => {
   for (const table of tables) {
     try {
       await reservationLocksModel.updateOne(
@@ -13,7 +13,7 @@ export const EnsureReservationLocks = async (hotel, tables, date) => {
             reservations: [],
           },
         },
-        { upsert: true },
+        { upsert: true, session },
       );
     } catch (error) {
       if (error.code !== 11000) {
@@ -58,7 +58,7 @@ export const AcquireReservationLock = async (
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       session,
     },
   );
@@ -71,12 +71,13 @@ export const AcquireReservationLock = async (
 
   return lock;
 };
-export const ReleaseReservationLock = async (
+export const SetReservationStatus = async (
   session,
   hotel,
   tables,
   date,
   bookingId,
+  status,
 ) => {
   for (const table of tables) {
     const result = await reservationLocksModel.updateOne(
@@ -93,13 +94,13 @@ export const ReleaseReservationLock = async (
       },
       {
         $set: {
-          "reservations.$.status": "Cancelled",
+          "reservations.$.status": status,
         },
       },
       { session },
     );
     if (result.modifiedCount !== 1) {
-      throw new Error(`Failed to release reservation lock for table ${table}`);
+      throw new Error(`Failed to update reservation lock for table ${table}`);
     }
   }
 };

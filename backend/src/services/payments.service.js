@@ -2,9 +2,13 @@ import { paymentsModel } from "../models/payments.model.js";
 import { bookingsModel } from "../models/bookings.model.js";
 import { notificationsModel } from "../models/notifications.model.js";
 import { razorpay } from "../config/Razorpay.js";
+import { SetReservationStatus } from "./reservationlock.service.js";
+import { requestError } from "../middleware/errors.js";
 import mongoose from "mongoose";
 import crypto from "crypto";
 export const Createpayment = async (userId, bookingId) => {
+  if (!mongoose.isObjectIdOrHexString(bookingId)) throw requestError("Invalid booking ID");
+  if (!razorpay) throw requestError("Payments are unavailable until the operator configures checkout", 503);
   const booking = await bookingsModel.findOne({
     _id: bookingId,
     user: userId,
@@ -44,32 +48,51 @@ export const Createpayment = async (userId, bookingId) => {
     throw new Error("Invalid booking amount");
   }
 
-  const order = await razorpay.orders.create({
-    amount: Math.round(booking.amount * 100),
-    currency: "INR",
-    receipt: `booking_${booking._id}_${Date.now()}`,
-    notes: {
-      bookingId: booking._id.toString(),
-      userId: userId.toString(),
-    },
-  });
+  const checkoutUntil = new Date(Date.now() + 60000);
+  const claimed = await bookingsModel.updateOne({
+    _id: bookingId, status: "Pending",
+    $or: [{ checkoutUntil: null }, { checkoutUntil: { $lte: new Date() } }],
+  }, { $set: { checkoutUntil } });
+  if (!claimed.modifiedCount) throw requestError("Checkout is being prepared. Try again shortly.", 409);
 
-  const payment = await paymentsModel.create({
-    user: userId,
-    booking: bookingId,
-    amount: booking.amount,
-    currency: "INR",
-    razorpayOrderId: order.id,
-    status: "Pending",
-  });
+  try {
+    const saved = await paymentsModel.findOne({ booking: bookingId, status: "Pending", razorpayOrderId: { $type: "string" } });
+    if (saved) return { payment: saved, keyId: process.env.RAZOR_KEY_ID };
+    const order = await razorpay.orders.create({
+      amount: Math.round(booking.amount * 100),
+      currency: "INR",
+      receipt: `booking_${booking._id}`,
+      notes: {
+        bookingId: booking._id.toString(),
+        userId: userId.toString(),
+      },
+    });
 
-  return {
-    payment,
-    keyId: process.env.RAZOR_KEY_ID,
-  };
+    return await mongoose.connection.transaction(async session => {
+      const ready = await bookingsModel.updateOne({ _id: bookingId, status: "Pending", checkoutUntil },
+        { $unset: { checkoutUntil: 1 } }, { session });
+      if (!ready.modifiedCount) throw requestError("Reservation changed during checkout", 409);
+      const payment = new paymentsModel({
+        user: userId,
+        booking: bookingId,
+        amount: booking.amount,
+        currency: "INR",
+        razorpayOrderId: order.id,
+        status: "Pending",
+      });
+
+      await payment.save({ session });
+      return { payment, keyId: process.env.RAZOR_KEY_ID };
+    });
+  } finally {
+    await bookingsModel.updateOne({ _id: bookingId, checkoutUntil }, { $unset: { checkoutUntil: 1 } });
+  }
 };
 
 export const Verifypayment = async (userId, orderId, paymentId, signature) => {
+  if (!razorpay) throw requestError("Payment verification is unavailable", 503);
+  if (typeof orderId !== "string" || typeof paymentId !== "string" ||
+      typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) throw requestError("Invalid payment details");
   const session = await mongoose.startSession();
 
   try {
@@ -87,15 +110,12 @@ export const Verifypayment = async (userId, orderId, paymentId, signature) => {
         throw new Error("Payment not found");
       }
 
-      if (payment.status === "Success") {
-        throw new Error("Payment is already successful");
-      }
 
       if (payment.status === "Failed") {
         throw new Error("Payment has already failed");
       }
 
-      const body = `${orderId}|${paymentId}`;
+      const body = `${payment.razorpayOrderId}|${paymentId}`;
 
       const expectedSignature = crypto
         .createHmac("sha256", process.env.RAZOR_KEY_SECRET)
@@ -112,6 +132,12 @@ export const Verifypayment = async (userId, orderId, paymentId, signature) => {
         throw new Error("Invalid payment signature");
       }
 
+      if (payment.status === "Success") {
+        if (payment.paymentId !== paymentId) throw new Error("Payment details do not match");
+        verifiedPayment = payment;
+        return;
+      }
+
       const booking = await bookingsModel
         .findOne({
           _id: payment.booking,
@@ -124,6 +150,11 @@ export const Verifypayment = async (userId, orderId, paymentId, signature) => {
         throw new Error("Booking not found or cannot be confirmed");
       }
 
+      const captured = await razorpay.payments.fetch(paymentId);
+      if (captured.status !== "captured" || captured.order_id !== payment.razorpayOrderId ||
+          Number(captured.amount) !== Math.round(booking.amount * 100) || captured.currency !== payment.currency) {
+        throw requestError("Payment capture has not been verified. Retry verification shortly.", 409);
+      }
       payment.paymentId = paymentId;
       payment.status = "Success";
 
@@ -131,6 +162,7 @@ export const Verifypayment = async (userId, orderId, paymentId, signature) => {
 
       booking.status = "Confirmed";
       await booking.save({ session });
+      await SetReservationStatus(session, booking.hotel, booking.tables, booking.date, booking._id, "Confirmed");
 
       await notificationsModel.create(
         [

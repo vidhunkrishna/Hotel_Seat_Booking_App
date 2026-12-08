@@ -20,18 +20,14 @@ function Login() {
     e.preventDefault();
 
     try {
-      const data = await loginapi({
+      await loginapi({
         email,
         password,
       });
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("role", data.user.role);
 
       navigate("/dashboard");
-      console.log("Login successful:", data);
       toast.success("Login successful");
     } catch (error) {
-      console.error("Login failed:", error);
       toast.error(error.response?.data?.message || "Login failed");
     }
   };

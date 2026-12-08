@@ -4,10 +4,12 @@ WORKDIR /src
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY . .
 
+ENV NODE_ENV=production
+USER node
 EXPOSE 9090
 
 CMD [ "npm","start" ]

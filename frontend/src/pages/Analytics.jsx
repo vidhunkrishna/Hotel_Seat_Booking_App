@@ -15,7 +15,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import StatCard from "@/components/analytics/StatCard.jsx";
+import StatCard from "@/components/analytics/Statcard.jsx";
 import BookingPieChart from "@/components/analytics/BookingPieChart.jsx";
 import BookingBarChart from "@/components/analytics/BookingBarChart.jsx";
 

@@ -161,20 +161,11 @@ function MyBookings() {
     setQrError("");
     setQrImage("");
 
-    const cacheKey = `qr_${booking._id}`;
-    const cachedQr = localStorage.getItem(cacheKey);
-
-    if (cachedQr) {
-      setQrImage(cachedQr);
-      return;
-    }
-
     try {
       setQrLoading(true);
       const data = await generateQR(booking._id);
 
       if (data?.qrCode) {
-        localStorage.setItem(cacheKey, data.qrCode);
         setQrImage(data.qrCode);
       } else {
         setQrError("Unable to load QR pass.");

@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { registerapi } from "../services/authservice.js";
 
 function Register() {
@@ -14,16 +15,16 @@ function Register() {
     e.preventDefault();
 
     try {
-      const data = await registerapi({
+      await registerapi({
         name,
         email,
         password,
       });
 
-      console.log("Registration successful:", data);
-      setTimeout(() => navigate("/login"), 2000);
+      toast.success("Account created. Please sign in.");
+      navigate("/login");
     } catch (error) {
-      console.error("Registration failed:", error);
+      toast.error(error.response?.data?.message || "Registration failed");
     }
   };
 
@@ -72,6 +73,7 @@ function Register() {
             <input
               type={showPassword ? "text" : "password"}
               required
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter Password"

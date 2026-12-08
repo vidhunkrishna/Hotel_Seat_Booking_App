@@ -6,8 +6,8 @@ export const createpayment = async (req, res) => {
 
     res.status(201).json(data);
   } catch (err) {
-    res.status(400).json({
-      message: err.message,
+    res.status(err.statusCode || 400).json({
+      message: err.error ? "Payment provider unavailable. Try again shortly." : err.message,
     });
   }
 };
@@ -23,8 +23,8 @@ export const verifypayment = async (req, res) => {
 
     res.status(200).json(data);
   } catch (err) {
-    res.status(400).json({
-      message: err.message,
+    res.status(err.statusCode || 400).json({
+      message: err.error ? "Payment provider unavailable. Try again shortly." : err.message,
     });
   }
 };

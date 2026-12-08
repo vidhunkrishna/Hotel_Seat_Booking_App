@@ -6,6 +6,8 @@ export const refreshTokenSchema = mongoose.Schema(
       ref: "User",
       required: true,
     },
+    tokenVersion: { type: Number, default: 0 },
+    previousHash: { type: String, select: false },
     tokenHash: {
       type: String,
       unique: true,

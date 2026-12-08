@@ -4,6 +4,7 @@ import { authorizationmiddleware } from "../middleware/auth.authorization.middle
 import {
   addtables,
   getTables,
+  getManagedTables,
   getTablebyId,
   patchTable,
   deleteTable,
@@ -16,6 +17,8 @@ tableRouter.post(
   authorizationmiddleware("super_admin", "hotel_admin"),
   addtables,
 );
+tableRouter.get("/hotels/:hotelId/tables/managed", authmiddleware,
+  authorizationmiddleware("super_admin", "hotel_admin"), getManagedTables);
 tableRouter.get("/hotels/:hotelId/tables", getTables);
 tableRouter.get("/tables/:id", getTablebyId);
 tableRouter.patch(

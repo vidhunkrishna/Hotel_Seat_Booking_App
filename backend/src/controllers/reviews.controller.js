@@ -11,7 +11,7 @@ export const addreview = async (req, res) => {
 
     res.status(201).json(data);
   } catch (error) {
-    res.status(400).json({
+    res.status(error.statusCode || 400).json({
       message: error.message,
     });
   }
@@ -23,7 +23,7 @@ export const getreviews = async (req, res) => {
 
     res.status(200).json(data);
   } catch (error) {
-    res.status(400).json({
+    res.status(error.statusCode || 400).json({
       message: error.message,
     });
   }
@@ -35,7 +35,7 @@ export const editreview = async (req, res) => {
 
     res.status(200).json(data);
   } catch (error) {
-    res.status(400).json({
+    res.status(error.statusCode || 400).json({
       message: error.message,
     });
   }
@@ -47,7 +47,7 @@ export const deletereview = async (req, res) => {
 
     res.status(200).json(data);
   } catch (error) {
-    res.status(400).json({
+    res.status(error.statusCode || 400).json({
       message: error.message,
     });
   }

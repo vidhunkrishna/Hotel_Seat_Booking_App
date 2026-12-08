@@ -10,6 +10,7 @@ import {
   patchHotelById,
   deleteHotel,
   getManagedHotel,
+  assignHotel,
 } from "../controllers/hotel.controller.js";
 
 export const hotelRouter = Router();
@@ -36,6 +37,8 @@ hotelRouter.patch(
   authorizationmiddleware("hotel_admin", "super_admin"),
   patchHotelById,
 );
+
+hotelRouter.patch("/:id/admin", authmiddleware, authorizationmiddleware("super_admin"), assignHotel);
 
 hotelRouter.delete(
   "/:id",

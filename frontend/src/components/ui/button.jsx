@@ -54,4 +54,6 @@ function Button({
   )
 }
 
+// Shared with the calendar navigation buttons.
+// eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants }

@@ -84,7 +84,7 @@ function Dashboard() {
       await logout();
       navigate("/login", { replace: true });
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error("Logout failed:", error.message);
       toast.error("Unable to log out. Please try again.");
     }
   };
@@ -113,10 +113,10 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] pb-6">
-      <div className="bg-[#171717] w-full h-[54px] flex flex-row items-center">
+      <div className="bg-[#171717] w-full min-h-[54px] flex flex-wrap items-center">
         <p className="text-white m-4 font-display">HotelSeatBooking</p>
 
-        <div className="flex items-center ml-auto mr-4 text-white font-ui">
+        <div className="flex flex-wrap items-center gap-y-2 ml-auto mx-4 py-2 text-white font-ui">
           <Link
             className="mr-4 hover:text-[#C89B5A] transition-colors"
             to="/hotels"
@@ -158,13 +158,19 @@ function Dashboard() {
 
           <button
             className="cursor-pointer hover:text-yellow-600"
-            onClick={() => handleLogout}
+            onClick={handleLogout}
           >
             Logout
           </button>
         </div>
       </div>
 
+      {isAdmin && <nav aria-label="Management" className="flex flex-wrap gap-5 px-5 pt-4 font-ui">
+        <Link to="/managehotels">Manage Hotels</Link>
+        <Link to="/managetables">Manage Tables</Link>
+        <Link to="/reservations">Reservations</Link>
+        {role === "super_admin" && <Link to="/manageusers">Manage Users</Link>}
+      </nav>}
       <div className="bg-[#F7F5F0] m-5 flex flex-col md:flex-row items-center gap-10">
         <div className="w-full md:flex-1">
           <motion.div

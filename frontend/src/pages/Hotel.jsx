@@ -7,16 +7,19 @@ function Hotel() {
   const [hotels, sethotels] = useState([]);
   const [search, setSearch] = useState(false);
   const [term, setTerm] = useState("");
-  async function getHotels() {
-    try {
-      const data = await gethotels();
-      console.log(data);
-      sethotels(data);
-    } catch (e) {
-      console.log(e);
-    }
-  }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   useEffect(() => {
+    async function getHotels() {
+      try {
+        const data = await gethotels();
+        sethotels(data);
+      } catch (e) {
+        setError(e.response?.data?.message || "Unable to load hotels");
+      } finally {
+        setLoading(false);
+      }
+    }
     getHotels();
   }, []);
   const filteredhotels = hotels.filter((hotel) =>
@@ -51,7 +54,7 @@ function Hotel() {
         </div>
       )}
 
-      {filteredhotels.length === 0 ? (
+      {loading ? <p>Loading hotels…</p> : error ? <p role="alert">{error}</p> : filteredhotels.length === 0 ? (
         <div className="text-center">No hotels found</div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

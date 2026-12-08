@@ -1,15 +1,18 @@
 import { logoutapi } from "@/services/authservice.js";
-import { refreshSession, waitForRefresh } from "@/services/api.js";
+import { refreshSession, waitForRefresh, withSessionLock } from "@/services/api.js";
 export const clearAuth = () => {
+  if (localStorage.getItem("token") || localStorage.getItem("role")) localStorage.setItem("sessionId", "signed-out-" + crypto.randomUUID());
   localStorage.removeItem("token");
   localStorage.removeItem("role");
   localStorage.removeItem("user");
-  window.dispatchEvent(new Event("authChanged"));
 };
 export const logout = async () => {
   await waitForRefresh();
-  await logoutapi();
-  clearAuth();
+  await withSessionLock(async () => {
+    await logoutapi();
+    clearAuth();
+  });
+  window.dispatchEvent(new Event("authChanged"));
 };
 export const decodeToken = (token) => {
   try {
@@ -30,6 +33,7 @@ export const isTokenValid = (token) => {
   return decoded.exp * 1000 > Date.now();
 };
 export const restoreSession = async () => {
+  if (localStorage.getItem("sessionId")?.startsWith("signed-out-")) return null;
   const hadSession = Boolean(
     localStorage.getItem("token") || localStorage.getItem("role"),
   );

@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   registerUser,
   loginUser,
+  changePassword,
   getUser,
   updateMyUser,
   getAllUsers,
@@ -13,14 +14,18 @@ import {
 } from "../controllers/auth.controller.js";
 import { authmiddleware } from "../middleware/auth.authentication.middleware.js";
 import { authorizationmiddleware } from "../middleware/auth.authorization.middlewire.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 export const router = Router();
+const credentialLimit = rateLimit(40, 15 * 60 * 1000);
+const refreshLimit = rateLimit(120, 60 * 1000);
 
-router.post("/auth/register", registerUser);
-router.post("/auth/login", loginUser);
+router.post("/auth/register", credentialLimit, registerUser);
+router.post("/auth/login", credentialLimit, loginUser);
 router.get("/auth/me", authmiddleware, getUser);
 router.get("/users/me", authmiddleware, getUser);
-router.post("/auth/refresh", RefreshAccessToken);
+router.post("/auth/refresh", refreshLimit, RefreshAccessToken);
 router.post("/auth/logout", logoutUser);
+router.patch("/users/me/password", authmiddleware, credentialLimit, changePassword);
 router.patch("/users/me", authmiddleware, updateMyUser);
 
 router.get(

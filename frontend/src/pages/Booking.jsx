@@ -40,11 +40,11 @@ function Booking() {
   const [isPaying, setIsPaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [createdBooking, setCreatedBooking] = useState(null);
+  const [verification, setVerification] = useState(null);
   const [paymentDetails, setPaymentDetails] = useState(null);
 
   useEffect(() => {
     if (!id) {
-      setLoadingHotel(false);
       return;
     }
 
@@ -116,7 +116,21 @@ function Booking() {
     Number(guestCount) >= 1 &&
     Number(guestCount) <= maxGuests;
 
+  async function finishPayment(details) {
+    setVerification(details);
+    setIsPaying(true);
+    setErrorMessage("");
+    try {
+      setPaymentDetails(await verifyPayment(details));
+      setCreatedBooking(prev => ({ ...prev, status: "Confirmed" }));
+      setVerification(null);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || "Unable to verify payment. Retry verification.");
+    } finally { setIsPaying(false); }
+  }
+
   const handlePayment = async (booking) => {
+    if (verification) return finishPayment(verification);
     if (!window.Razorpay) {
       setErrorMessage(
         "Razorpay SDK failed to load. Please refresh the page and try again.",
@@ -131,34 +145,17 @@ function Booking() {
       const { payment, keyId } = await createPayment(booking._id);
 
       const options = {
-        key: keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
+        key: keyId,
         amount: Math.round(payment.amount * 100),
         currency: payment.currency || "INR",
         name: data?.name || "Hotel Table Reservation",
         description: `Booking #${booking._id}`,
         order_id: payment.razorpayOrderId,
-        handler: async function (response) {
-          try {
-            const verificationResult = await verifyPayment({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-
-            setPaymentDetails(verificationResult);
-            setCreatedBooking((prev) => ({
-              ...prev,
-              status: "Confirmed",
-            }));
-          } catch (verifyError) {
-            setErrorMessage(
-              verifyError.response?.data?.message ||
-                "Payment verification failed. Please contact support.",
-            );
-          } finally {
-            setIsPaying(false);
-          }
-        },
+        handler: response => finishPayment({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature,
+        }),
         modal: {
           ondismiss: function () {
             setIsPaying(false);
@@ -339,7 +336,7 @@ function Booking() {
                   onClick={() => handlePayment(createdBooking)}
                   className="bg-[#C89B5A] hover:bg-[#B48748] text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors disabled:opacity-50 self-start sm:self-center"
                 >
-                  {isPaying ? "Opening Payment..." : "Pay Now"}
+                  {isPaying ? "Processing…" : verification ? "Retry verification" : "Pay Now"}
                 </button>
               )}
             </div>

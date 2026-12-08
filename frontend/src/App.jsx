@@ -1,7 +1,7 @@
 import Footer from "./components/common/Footer.jsx";
 import Navbar from "./components/common/Navbar.jsx";
 import Home from "./pages/Home.jsx";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -16,7 +16,10 @@ import ScanQR from "./pages/ScanQR.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import ManageHotels from "./pages/Admin/ManageHotels.jsx";
 import { Toaster } from "sonner";
-import HotelForm from "./components/hotel/HotelForm.jsx";
+import Profile from "./pages/Profile.jsx";
+import ManageUsers from "./pages/Admin/ManageUsers.jsx";
+import ManageReservations from "./pages/Admin/ManageReservations.jsx";
+import ManageTables from "./pages/Admin/ManageTables.jsx";
 function App() {
   return (
     <>
@@ -68,11 +71,7 @@ function App() {
             />
             <Route
               path="/notifications"
-              element={
-                <Pagetransition>
-                  <Hotel />
-                </Pagetransition>
-              }
+              element={<Navigate to="/dashboard" state={{ openNotifications: true }} replace />}
             />
             <Route
               path="/bookings"
@@ -86,7 +85,7 @@ function App() {
               path="/profile"
               element={
                 <Pagetransition>
-                  <Hotel />
+                  <Profile />
                 </Pagetransition>
               }
             />
@@ -122,6 +121,9 @@ function App() {
                 </Pagetransition>
               }
             />
+            <Route element={<ProtectedRoutes allowedRoles={["super_admin"]} />}>
+              <Route path="/manageusers" element={<Pagetransition><ManageUsers /></Pagetransition>} />
+            </Route>
             <Route
               element={
                 <ProtectedRoutes
@@ -153,11 +155,13 @@ function App() {
                   </Pagetransition>
                 }
               />
+              <Route path="/hotelform" element={<Navigate to="/managehotels" replace />} />
+              <Route path="/reservations" element={<Pagetransition><ManageReservations /></Pagetransition>} />
               <Route
-                path="/hotelform"
+                path="/managetables"
                 element={
                   <Pagetransition>
-                    <HotelForm />
+                    <ManageTables />
                   </Pagetransition>
                 }
               />
