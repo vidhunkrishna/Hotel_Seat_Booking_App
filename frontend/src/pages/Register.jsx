@@ -1,8 +1,9 @@
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { registerapi } from "../services/authservice.js";
+import { SakuraRain } from "sakura-rain";
 
 function Register() {
   const [showPassword, setShowPassword] = useState(false);
@@ -11,6 +12,19 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const sakura = new SakuraRain();
+
+    return () => {
+      // Clean up the animation/canvas when navigating away
+      if (typeof sakura.stop === "function") {
+        sakura.stop();
+      } else if (typeof sakura.destroy === "function") {
+        sakura.destroy();
+      }
+    };
+  }, []);
   const handleRegister = async (e) => {
     e.preventDefault();
 
