@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { EyeOff, Eye } from "lucide-react";
 import { loginapi } from "../services/authservice.js";
 import { toast } from "sonner";
+import { SakuraRain } from "sakura-rain";
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
@@ -15,6 +16,18 @@ function Login() {
       sessionStorage.removeItem("sessionExpired");
       toast.error(message);
     }
+  }, []);
+  useEffect(() => {
+    const sakura = new SakuraRain();
+
+    return () => {
+      // Clean up the animation/canvas when navigating away
+      if (typeof sakura.stop === "function") {
+        sakura.stop();
+      } else if (typeof sakura.destroy === "function") {
+        sakura.destroy();
+      }
+    };
   }, []);
   const handleLogin = async (e) => {
     e.preventDefault();
